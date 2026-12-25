@@ -9,6 +9,17 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: launcher
+    attributes:
+      label: Launcher
+      options:
+        - VODKA
+        - Vodka Continued
+        - LarpMoreBetter
+        - Other / Autre
+    validations:
+      required: true
+  - type: dropdown
     id: device
     attributes:
       label: Controller / Manette
@@ -41,6 +52,6 @@ body:
     id: version
     attributes:
       label: ForceInput version
-      placeholder: 1.0.0
+      placeholder: 1.1.0
     validations:
       required: true

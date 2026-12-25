@@ -4,7 +4,7 @@
 
 **Controller or keyboard and mouse. Never both.**
 
-A small plugin for GTA VI on PC with VODKA, Vodka Continued and the VISE mod loader. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
+A small plugin for GTA VI on PC with VODKA, Vodka Continued, LarpMoreBetter and the VISE mod loader. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
 
 [Français](README.fr.md)
 
@@ -26,12 +26,15 @@ A small plugin for GTA VI on PC with VODKA, Vodka Continued and the VISE mod loa
 
 - Windows 10 or 11, 64-bit
 - VODKA or Vodka Continued, with or without VISE
+- or LarpMoreBetter with VISE (its **Mods** tab > **Install VISE**)
 
 ## Install
 
 **With the installer.** Close the game, run `ForceInput-Setup.exe`, tick your launcher, click **Install**.
 
-**By hand.** Extract the zip into the launcher's folder, the one with `vise_core.dll`. The file must end up in `plugins\ForceInput.asi`. Without VISE, put `ForceInput.asi` in the launcher's `mods` folder instead.
+**By hand.** Extract the zip into the launcher's folder, the one with `vise_core.dll` (for LarpMoreBetter, that is `bin`). The file must end up in `plugins\ForceInput.asi`. Without VISE, put `ForceInput.asi` in the launcher's `mods` folder instead.
+
+**LarpMoreBetter** can also do it by itself: drop `ForceInput.asi` on its **Mods** tab.
 
 ![Installer](docs/setup.png)
 
@@ -84,6 +87,8 @@ Presets are stored in `Documents\ForceInput\Presets` and shared by all your laun
 
 | | |
 |---|---|
+| VODKA | In the game, with a DualSense on USB |
+| Vodka Continued, LarpMoreBetter | Installed, **not yet played with** |
 | Keyboard and mouse | Real input, every path below |
 | DualSense on USB | Real controller: cut, restored, closed and reopened |
 | Xbox | A simulated controller, also through VISE. **Not yet a real one: reports are welcome** |

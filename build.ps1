@@ -85,12 +85,13 @@ if ($Test -or $TestPad) {
     Invoke-Tool "$out\test_filters.exe" $a
     if ($TestPad) { $d = New-Run 'menu'; Invoke-Tool "$out\test_filters.exe" @("$d\ForceInput.asi", '--menu', $d) }
 }
-# Zip laid out like the launcher's folder: extract it next to vodka.exe.
+# Zip laid out like the launcher's folder: extract it next to vise_core.dll. The pages go in ForceInput's own folder,
+# so that they never replace the launcher's README or LICENSE.
 $stage = Join-Path $out 'zip'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-New-Item -ItemType Directory -Force "$stage\plugins" | Out-Null
+New-Item -ItemType Directory -Force "$stage\plugins\ForceInput" | Out-Null
 Copy-Item $asi "$stage\plugins\"
-foreach ($f in 'README.md', 'README.fr.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md') { if (Test-Path "$root\$f") { Copy-Item "$root\$f" $stage } }
+foreach ($f in 'README.md', 'README.fr.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md') { if (Test-Path "$root\$f") { Copy-Item "$root\$f" "$stage\plugins\ForceInput" } }
 $zip = Join-Path $dist "ForceInput-$version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path "$stage\*" -DestinationPath $zip

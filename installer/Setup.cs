@@ -15,7 +15,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("ForceInput Setup")]
 [assembly: AssemblyProduct("ForceInput")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 static class Tr {
     static readonly int L = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? 1 : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? 2 : 0;
@@ -23,8 +23,18 @@ static class Tr {
 }
 
 class Target {
-    public string Folder, Name;
+    public string Folder, Name;  // Folder: the one with the game's host program, where the mod loader is too
+    public bool Lmb;             // LarpMoreBetter: larp-launcher.exe, and everything else in bin
     static readonly string[] Exes = { "vodka-continued.exe", "vodka.exe" };
+    static readonly string[] LmbExes = { "larp.exe", "larp-znver5.exe" };
+    public static readonly string[] Programs = { "vodka", "vodka-continued", "larp", "larp-znver5" };
+    static Target FromLmb(string root) {
+        if (root == null || !File.Exists(Path.Combine(root, "larp-launcher.exe"))) return null;
+        string bin = Path.Combine(root, "bin");
+        foreach (string e in LmbExes)
+            if (File.Exists(Path.Combine(bin, e))) return new Target { Folder = bin, Name = "LarpMoreBetter", Lmb = true };
+        return null;
+    }
     // byHand: chosen by the user, so any folder with the VISE mod loader will do as well.
     public static Target FromFolder(string folder, bool byHand = false) {
         if (string.IsNullOrEmpty(folder)) return null;
@@ -33,14 +43,20 @@ class Target {
             foreach (string e in Exes)
                 if (File.Exists(Path.Combine(folder, e)))
                     return new Target { Folder = folder, Name = e == "vodka.exe" ? "VODKA" : "Vodka Continued" };
+            Target lmb = FromLmb(folder);
+            if (lmb == null && Path.GetFileName(folder).Equals("bin", StringComparison.OrdinalIgnoreCase)) lmb = FromLmb(Path.GetDirectoryName(folder));
+            if (lmb != null) return lmb;
             if (byHand && File.Exists(Path.Combine(folder, "vise_core.dll")))
                 return new Target { Folder = folder, Name = new DirectoryInfo(folder).Name };
         } catch (Exception) { }
         return null;
     }
     public bool HasVise { get { return File.Exists(Path.Combine(Folder, "vise_core.dll")); } }
+    // LarpMoreBetter loads plugins through VISE only, and offers to install it on its Mods tab.
+    public bool NeedsVise { get { return Lmb && !HasVise; } }
+    public string Shown { get { return Lmb ? Path.GetDirectoryName(Folder) : Folder; } }
     // With VISE the plugin goes with the other plugins; without it, the launcher's own "native mods" folder loads it.
-    public string Wanted { get { return Path.Combine(Folder, HasVise ? "plugins" : "mods", Installer.FileName); } }
+    public string Wanted { get { return Path.Combine(Folder, HasVise || Lmb ? "plugins" : "mods", Installer.FileName); } }
     public IEnumerable<string> Places {
         get {
             yield return Path.Combine(Folder, "plugins", Installer.FileName);
@@ -51,7 +67,7 @@ class Target {
     public bool UpToDate { get { string p = Installed; return p != null && p.Equals(Wanted, StringComparison.OrdinalIgnoreCase) && Installer.Hash(File.ReadAllBytes(p)) == Installer.Hash(Installer.Plugin); } }
     public bool GameRunning {
         get {
-            foreach (string n in new[] { "vodka", "vodka-continued" })
+            foreach (string n in Programs)
                 foreach (Process p in Process.GetProcessesByName(n))
                     using (p) try { if (Path.GetDirectoryName(p.MainModule.FileName).Equals(Folder, StringComparison.OrdinalIgnoreCase)) return true; } catch (Exception) { return true; }
             return false;
@@ -75,6 +91,7 @@ static class Installer {
     }
     public static void Install(Target t) {
         CheckClosed(t);
+        if (t.NeedsVise) throw new Exception(Tr.T("install VISE first, on the launcher's Mods tab.", "installe d'abord VISE, dans l'onglet Mods du launcher.", "instala primero VISE, en la pestaña Mods del launcher."));
         Directory.CreateDirectory(Path.GetDirectoryName(t.Wanted));
         string temp = t.Wanted + ".new";
         File.WriteAllBytes(temp, Plugin);
@@ -87,8 +104,8 @@ static class Installer {
         CheckClosed(t);
         foreach (string p in t.Places) {
             if (File.Exists(p)) File.Delete(p);
-            string own = Path.ChangeExtension(p, null);  // its settings folder
-            foreach (string f in new[] { "ForceInput.ini", "ForceInput.log" }) if (File.Exists(Path.Combine(own, f))) File.Delete(Path.Combine(own, f));
+            string own = Path.ChangeExtension(p, null);  // its own folder: settings, log, and the pages that come in the zip
+            foreach (string f in new[] { "ForceInput.ini", "ForceInput.log", "README.md", "README.fr.md", "CHANGELOG.md", "LICENSE", "THIRD-PARTY-NOTICES.md" }) if (File.Exists(Path.Combine(own, f))) File.Delete(Path.Combine(own, f));
             if (Directory.Exists(own) && Directory.GetFileSystemEntries(own).Length == 0) Directory.Delete(own);
         }
     }
@@ -107,7 +124,7 @@ static class Installer {
             string cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
             if (File.Exists(cfg)) foreach (Match m in Regex.Matches(File.ReadAllText(cfg), "\"larpExe\"\\s*:\\s*\"([^\"]+)\"")) add(Path.GetDirectoryName(m.Groups[1].Value.Replace("\\\\", "\\")));
         } catch (Exception) { }
-        foreach (string n in new[] { "vodka-launcher", "vodka-continued-launcher", "vodka", "vodka-continued" })
+        foreach (string n in new[] { "vodka-launcher", "vodka-continued-launcher", "larp-launcher", "vodka", "vodka-continued", "larp", "larp-znver5" })
             foreach (Process p in Process.GetProcessesByName(n)) using (p) try { add(Path.GetDirectoryName(p.MainModule.FileName)); } catch (Exception) { }
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var roots = new List<string> { local, Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Path.Combine(home, "Games") };
@@ -120,7 +137,8 @@ static class Installer {
             try {
                 foreach (string f in Directory.GetDirectories(r)) {
                     add(f);
-                    if (new DirectoryInfo(f).Name.IndexOf("vodka", StringComparison.OrdinalIgnoreCase) >= 0)
+                    string n = Path.GetFileName(f);
+                    if (n.IndexOf("vodka", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("larp", StringComparison.OrdinalIgnoreCase) >= 0)
                         try { foreach (string g in Directory.GetDirectories(f)) add(g); } catch (Exception) { }
                 }
             } catch (Exception) { }
@@ -166,7 +184,7 @@ class SetupForm : Form {
         Place(install, Tr.T("Install", "Installer", "Instalar"), 12, 244, 110, delegate { Do(true); });
         Place(remove, Tr.T("Remove", "Retirer", "Quitar"), 128, 244, 110, delegate { Do(false); });
         Place(new Button(), Tr.T("Add a folder...", "Ajouter un dossier...", "Añadir carpeta..."), 244, 244, 150, delegate {
-            using (var d = new FolderBrowserDialog { Description = Tr.T("Folder that contains vodka.exe or vodka-continued.exe", "Dossier qui contient vodka.exe ou vodka-continued.exe", "Carpeta que contiene vodka.exe o vodka-continued.exe"), ShowNewFolderButton = false })
+            using (var d = new FolderBrowserDialog { Description = Tr.T("Folder that contains vodka.exe, vodka-continued.exe or larp-launcher.exe", "Dossier qui contient vodka.exe, vodka-continued.exe ou larp-launcher.exe", "Carpeta que contiene vodka.exe, vodka-continued.exe o larp-launcher.exe"), ShowNewFolderButton = false })
                 if (d.ShowDialog(this) == DialogResult.OK) Add(d.SelectedPath);
         });
         Place(new Button(), Tr.T("My presets", "Mes presets", "Mis presets"), 400, 244, 112, delegate {
@@ -191,7 +209,7 @@ class SetupForm : Form {
     }
     void Add(string folder) {
         Target t = Target.FromFolder(folder, true);
-        if (t == null) { message.Text = Tr.T("No launcher in that folder (vodka.exe or vodka-continued.exe).", "Pas de launcher dans ce dossier (vodka.exe ou vodka-continued.exe).", "No hay ningún launcher en esa carpeta (vodka.exe o vodka-continued.exe)."); return; }
+        if (t == null) { message.Text = Tr.T("No launcher in that folder (vodka.exe, vodka-continued.exe or larp-launcher.exe).", "Pas de launcher dans ce dossier (vodka.exe, vodka-continued.exe ou larp-launcher.exe).", "No hay ningún launcher en esa carpeta (vodka.exe, vodka-continued.exe o larp-launcher.exe)."); return; }
         if (!targets.Exists(x => x.Folder.Equals(t.Folder, StringComparison.OrdinalIgnoreCase))) targets.Add(t);
         Rows(t.Folder);
     }
@@ -216,8 +234,8 @@ class SetupForm : Form {
         list.Items.Clear();
         foreach (Target t in targets) {
             string at = t.Installed;
-            string state = at == null ? Tr.T("Not installed", "Pas installé", "No instalado") : t.UpToDate ? Tr.T("Installed", "Installé", "Instalado") : Tr.T("Older version", "Ancienne version", "Versión anterior");
-            var i = new ListViewItem(new[] { t.Name, state, t.Folder }) { Tag = t, ToolTipText = t.Folder };
+            string state = at == null ? t.NeedsVise ? Tr.T("Needs VISE", "Il faut VISE", "Falta VISE") : Tr.T("Not installed", "Pas installé", "No instalado") : t.UpToDate ? Tr.T("Installed", "Installé", "Instalado") : Tr.T("Older version", "Ancienne version", "Versión anterior");
+            var i = new ListViewItem(new[] { t.Name, state, t.Shown }) { Tag = t, ToolTipText = t.Shown };
             i.Checked = check == null ? targets.Count == 1 || at != null : ticked.Contains(t.Folder) || t.Folder == check;
             list.Items.Add(i);
         }
@@ -232,7 +250,7 @@ static class Program {
         if (a.Length > 0) {
             AttachConsole(-1);
             try {
-                if (a[0] == "--list") { foreach (Target t in Installer.Find()) Console.WriteLine("{0} | {1} | {2}", t.Name, t.Folder, t.Installed == null ? "not installed" : t.UpToDate ? "installed" : "older version"); return 0; }
+                if (a[0] == "--list") { foreach (Target t in Installer.Find()) Console.WriteLine("{0} | {1} | {2}", t.Name, t.Shown, t.Installed == null ? t.NeedsVise ? "needs VISE" : "not installed" : t.UpToDate ? "installed" : "older version"); return 0; }
                 if (a.Length > 1 && (a[0] == "--install" || a[0] == "--uninstall")) {
                     Target t = Target.FromFolder(a[1], true);
                     if (t == null) { Console.WriteLine("No launcher in this folder."); return 2; }
@@ -242,7 +260,7 @@ static class Program {
                 }
                 if (a.Length > 1 && a[0] == "--picture") {  // for docs/, with made-up folders
                     Application.EnableVisualStyles();
-                    var demo = new List<Target> { new Target { Folder = @"C:\Users\you\AppData\Local\VODKA", Name = "VODKA" }, new Target { Folder = @"C:\Games\VodkaContinued", Name = "Vodka Continued" } };
+                    var demo = new List<Target> { new Target { Folder = @"C:\Users\you\AppData\Local\VODKA", Name = "VODKA" }, new Target { Folder = @"C:\Games\VodkaContinued", Name = "Vodka Continued" }, new Target { Folder = @"C:\Games\LarpMoreBetter\bin", Name = "LarpMoreBetter", Lmb = true } };
                     using (var f = new SetupForm(demo)) { f.StartPosition = FormStartPosition.Manual; f.Location = new Point(-4000, -4000); f.ShowInTaskbar = false; f.Show(); Application.DoEvents();
                         using (var b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(a[1]); } }
                     return 0;

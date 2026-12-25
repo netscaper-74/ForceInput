@@ -4,7 +4,7 @@
 
 **Manette ou clavier-souris. Jamais les deux.**
 
-Un petit plugin pour GTA VI sur PC avec VODKA, Vodka Continued et le chargeur de mods VISE. Il coupe l'appareil que tu n'utilises pas, et le jeu arrête de sauter de l'un à l'autre : plus de curseur qui surgit au milieu de l'écran, plus de touches affichées qui changent parce que le bureau a bougé.
+Un petit plugin pour GTA VI sur PC avec VODKA, Vodka Continued, LarpMoreBetter et le chargeur de mods VISE. Il coupe l'appareil que tu n'utilises pas, et le jeu arrête de sauter de l'un à l'autre : plus de curseur qui surgit au milieu de l'écran, plus de touches affichées qui changent parce que le bureau a bougé.
 
 [English](README.md)
 
@@ -26,12 +26,15 @@ Un petit plugin pour GTA VI sur PC avec VODKA, Vodka Continued et le chargeur de
 
 - Windows 10 ou 11, 64 bits
 - VODKA ou Vodka Continued, avec ou sans VISE
+- ou LarpMoreBetter avec VISE (onglet **Mods** > **Install VISE**)
 
 ## Installer
 
 **Avec l'installateur.** Ferme le jeu, lance `ForceInput-Setup.exe`, coche ton launcher, clique sur **Installer**.
 
-**À la main.** Extrais le zip dans le dossier du launcher, celui qui contient `vise_core.dll`. Le fichier doit se retrouver dans `plugins\ForceInput.asi`. Sans VISE, mets plutôt `ForceInput.asi` dans le dossier `mods` du launcher.
+**À la main.** Extrais le zip dans le dossier du launcher, celui qui contient `vise_core.dll` (pour LarpMoreBetter, c'est `bin`). Le fichier doit se retrouver dans `plugins\ForceInput.asi`. Sans VISE, mets plutôt `ForceInput.asi` dans le dossier `mods` du launcher.
+
+**LarpMoreBetter** peut aussi le faire lui-même : glisse `ForceInput.asi` dans son onglet **Mods**.
 
 ## Utiliser
 
@@ -82,6 +85,8 @@ Les presets sont dans `Documents\ForceInput\Presets`, communs à tous tes launch
 
 | | |
 |---|---|
+| VODKA | En jeu, avec une DualSense en USB |
+| Vodka Continued, LarpMoreBetter | Installé, **pas encore joué avec** |
 | Clavier et souris | Vraies entrées |
 | DualSense en USB | Vraie manette : coupée, rendue, fermée et rouverte |
 | Xbox | Manette simulée, y compris à travers VISE. **Pas encore une vraie : tes retours sont les bienvenus** |
