@@ -26,7 +26,7 @@ static class Tr {
 // whatever the launcher is, so its vise_core.dll is what we look for. Names are only there to be shown.
 class Target {
     public string Folder, Name, Shown;
-    bool nativeMods;  // loads .asi files from its own "mods" folder, without VISE
+    public bool NativeMods;  // loads .asi files from its own "mods" folder, without VISE
 
     static readonly string[,] Known = {
         { "vodka-continued.exe", "Vodka Continued" }, { "vodka-znver5.exe", "VODKA RDNA" }, { "vodka.exe", "VODKA" },
@@ -55,13 +55,13 @@ class Target {
         return new Target {
             Folder = folder, Shown = inside ? parent : folder,
             Name = name ?? (inside ? Path.GetFileName(parent) : own == "" ? folder : own),
-            nativeMods = program != null && program.StartsWith("vodka")
+            NativeMods = program != null && program.StartsWith("vodka")
         };
     }
 
     public bool HasVise { get { return Has(Folder, "vise_core.dll"); } }
-    public bool NeedsVise { get { return !HasVise && !nativeMods; } }
-    public string Wanted { get { return Path.Combine(Folder, HasVise || !nativeMods ? "plugins" : "mods", Installer.FileName); } }
+    public bool NeedsVise { get { return !HasVise && !NativeMods; } }
+    public string Wanted { get { return Path.Combine(Folder, HasVise || !NativeMods ? "plugins" : "mods", Installer.FileName); } }
     public IEnumerable<string> Places {
         get {
             yield return Path.Combine(Folder, "plugins", Installer.FileName);
@@ -279,7 +279,7 @@ static class Program {
                     Application.EnableVisualStyles();
                     var demo = new List<Target>();
                     foreach (string[] d in new[] { new[] { "VODKA", @"C:\Users\you\AppData\Local\VODKA" }, new[] { "Vodka Continued", @"C:\Games\VodkaContinued" }, new[] { "LarpMoreBetter", @"C:\Games\LarpMoreBetter" }, new[] { "Victory", @"C:\Games\Victory" } })
-                        demo.Add(new Target { Name = d[0], Folder = d[1], Shown = d[1] });
+                        demo.Add(new Target { Name = d[0], Folder = d[1], Shown = d[1], NativeMods = true });
                     using (var f = new SetupForm(demo)) { f.StartPosition = FormStartPosition.Manual; f.Location = new Point(-4000, -4000); f.ShowInTaskbar = false; f.Show(); Application.DoEvents();
                         using (var b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(a[1]); } }
                     return 0;
