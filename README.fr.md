@@ -1,3 +1,5 @@
+![ForceInput : forcer la manette ou le clavier et la souris](docs/logo.png)
+
 # ForceInput
 
 **Manette ou clavier-souris. Jamais les deux.**

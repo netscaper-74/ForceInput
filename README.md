@@ -1,3 +1,5 @@
+![ForceInput: force controller or keyboard and mouse](docs/logo.png)
+
 # ForceInput
 
 **Controller or keyboard and mouse. Never both.**
