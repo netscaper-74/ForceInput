@@ -1,13 +1,22 @@
-![ForceInput: force controller or keyboard and mouse](docs/logo.png)
+![ForceInput V2: compatible with all launchers thanks to VISE](docs/logo-v2.png)
 
-# ForceInput
+# ForceInput V2
 
 **Controller or keyboard and mouse. Never both.**
 
 A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: VODKA, Vodka Continued, LarpMoreBetter and others. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
 
-[Français](README.fr.md)
+**[Download V2](https://github.com/netscaper-74/ForceInput/releases/latest)** · [Français](README.fr.md)
 
+## New in V2
+
+- **Every launcher that has VISE**: VODKA, Vodka Continued, LarpMoreBetter and others. The installer looks for VISE, no longer for launcher names.
+- **The installer finds your launcher by itself**, and tells you when VISE is missing.
+- **The zip leaves the launcher's own files alone**: it no longer replaces its README, CHANGELOG and LICENSE.
+
+Coming from 1.0.0? Close the game and install again: your presets and settings are kept. Everything is in the [changelog](CHANGELOG.md).
+
+## What it does
 ![Main menu](docs/main-en.png)
 
 | | |

@@ -1,13 +1,22 @@
-![ForceInput : forcer la manette ou le clavier et la souris](docs/logo.png)
+![ForceInput V2 : compatible avec tous les launchers grâce à VISE](docs/logo-v2-fr.png)
 
-# ForceInput
+# ForceInput V2
 
 **Manette ou clavier-souris. Jamais les deux.**
 
 Un petit plugin pour GTA VI sur PC pour tous les launchers qui ont le chargeur de mods VISE : VODKA, Vodka Continued, LarpMoreBetter et d'autres. Il coupe l'appareil que tu n'utilises pas, et le jeu arrête de sauter de l'un à l'autre : plus de curseur qui surgit au milieu de l'écran, plus de touches affichées qui changent parce que le bureau a bougé.
 
-[English](README.md)
+**[Télécharger la V2](https://github.com/netscaper-74/ForceInput/releases/latest)** · [English](README.md)
 
+## Nouveau dans la V2
+
+- **Tous les launchers qui ont VISE** : VODKA, Vodka Continued, LarpMoreBetter et d'autres. L'installateur cherche VISE, et plus le nom du launcher.
+- **L'installateur trouve ton launcher tout seul**, et te dit si VISE manque.
+- **Le zip ne touche plus aux fichiers du launcher** : il ne remplace plus son README, son CHANGELOG et sa LICENSE.
+
+Tu viens de la 1.0.0 ? Ferme le jeu et réinstalle : tes presets et tes réglages sont gardés. Tout est dans le [changelog](CHANGELOG.md).
+
+## Ce que ça fait
 ![Menu principal](docs/main-fr.png)
 
 | | |
