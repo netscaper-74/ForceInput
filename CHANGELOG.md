@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- 20 languages in the menu and in the installer. New: German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Arabic, Hindi, Thai, Vietnamese, Indonesian, Simplified Chinese, Traditional Chinese, Japanese, Korean
+- Options > Language opens a list where each language is written in its own words
+- In Arabic, the menu and the installer read from right to left
+
 ## 2.0.0
 
 - Any launcher that has the VISE mod loader: the installer looks for VISE, no longer for launcher names

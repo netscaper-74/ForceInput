@@ -10,15 +10,6 @@ using std::min;
 namespace fi {
 using namespace Gdiplus;
 
-const wchar_t* text(int language, int id) {
-    static const wchar_t* const table[T_COUNT][3] = {
-#define FI_ROW(id, en, fr, es) {en, fr, es},
-        FI_TEXTS(FI_ROW)
-#undef FI_ROW
-    };
-    return table[id][language < 0 || language > 2 ? 0 : language];
-}
-
 std::wstring keyName(int vk) {
     wchar_t out[40];
     if (vk >= VK_F1 && vk <= VK_F24) { swprintf(out, 40, L"F%d", vk - VK_F1 + 1); return out; }
@@ -57,25 +48,56 @@ struct Canvas {
     ~Canvas() { delete g; delete image; }
 };
 
-enum Align { LEFT, RIGHT };
+// Arabic reads from right to left: the whole menu is mirrored. Set before each drawing.
+static bool s_mirror;
+static float s_width;
+static float place(float x, float w = 0) { return s_mirror ? s_width - x - w : x; }
+static bool isArabic(const wchar_t* s) {
+    for (; *s; s++) if ((*s >= 0x0590 && *s <= 0x08FF) || (*s >= 0xFB1D && *s <= 0xFEFC)) return true;
+    return false;
+}
+
+// Segoe UI does not have every script: the others come from the font Windows itself uses for them.
+static const wchar_t* fontFor(const wchar_t* s) {
+    bool ideograms = false;
+    for (; *s; s++) {
+        const wchar_t c = *s;
+        if ((c >= 0xAC00 && c <= 0xD7A3) || (c >= 0x1100 && c <= 0x11FF) || (c >= 0x3130 && c <= 0x318F)) return L"Malgun Gothic";
+        if (c >= 0x3040 && c <= 0x30FF) return L"Yu Gothic UI";
+        if (c >= 0x0900 && c <= 0x097F) return L"Nirmala UI";
+        if (c >= 0x0E00 && c <= 0x0E7F) return L"Leelawadee UI";
+        ideograms |= (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFFEF);
+    }
+    if (!ideograms) return L"Segoe UI";
+    const WORD now = kLanguages[language()].windows;  // the same ideograms are drawn a little differently in each
+    return now == LANG_JAPANESE ? L"Yu Gothic UI" : now == LANG_CHINESE_TRADITIONAL ? L"Microsoft JhengHei UI" : L"Microsoft YaHei UI";
+}
+
+int g_textsCut;
+
+enum Align { LEFT, RIGHT };  // as in a language that reads from left to right
 static float write(Graphics& g, const wchar_t* s, float size, bool bold, const Color& c, float x, float y, float w, float h, Align a) {
-    FontFamily family(L"Segoe UI"), fallback(L"Arial");
+    FontFamily family(fontFor(s)), fallback(L"Segoe UI");
     Font font(family.IsAvailable() ? &family : &fallback, size, bold ? FontStyleBold : FontStyleRegular, UnitPixel);
     StringFormat f(StringFormat::GenericTypographic());
-    f.SetFormatFlags(StringFormatFlagsNoWrap | StringFormatFlagsMeasureTrailingSpaces);
+    f.SetFormatFlags(StringFormatFlagsNoWrap | StringFormatFlagsMeasureTrailingSpaces | (s_mirror ? StringFormatFlagsDirectionRightToLeft : 0));
     f.SetAlignment(a == LEFT ? StringAlignmentNear : StringAlignmentFar);
     f.SetLineAlignment(StringAlignmentCenter);
     f.SetTrimming(StringTrimmingEllipsisCharacter);
     SolidBrush b(c);
-    const RectF box(x, y, w, h);
+    const RectF box(place(x, w), y, w, h);
     g.DrawString(s, -1, &font, box, &f, &b);
     RectF used;
-    g.MeasureString(s, -1, &font, box, &f, &used);
+    int fitted = 0;
+    g.MeasureString(s, -1, &font, box, &f, &used, &fitted);
+    if (fitted < (int)wcslen(s)) g_textsCut++;
     return used.Width;
 }
 static void triangle(Graphics& g, const Color& c, float x, float y, float s, int dir) {  // 0 right, 1 up, 2 down
     SolidBrush b(c);
-    const PointF right[] = {{x, y - s}, {x + s, y}, {x, y + s}}, up[] = {{x - s, y}, {x + s, y}, {x, y - s}}, down[] = {{x - s, y}, {x + s, y}, {x, y + s}};
+    x = place(x);
+    const float ahead = s_mirror ? -s : s;
+    const PointF right[] = {{x, y - s}, {x + ahead, y}, {x, y + s}}, up[] = {{x - s, y}, {x + s, y}, {x, y - s}}, down[] = {{x - s, y}, {x + s, y}, {x, y + s}};
     g.SetSmoothingMode(SmoothingModeAntiAlias);
     g.FillPolygon(&b, dir == 0 ? right : dir == 1 ? up : down, 3);
     g.SetSmoothingMode(SmoothingModeDefault);
@@ -92,6 +114,8 @@ HBITMAP drawMenu(const MenuView& v, float scale, SIZE& size) {
     Canvas canvas(size.cx, size.cy);
     Graphics& g = *canvas.g;
     g.ScaleTransform(scale, scale);
+    s_width = W;
+    s_mirror = kLanguages[language()].windows == LANG_ARABIC;
 
     Pen line(kLine, 1);
     const float used = write(g, v.right.c_str(), 15, false, kGrey, W - M - 240, 11, 240, 34, RIGHT);
@@ -101,9 +125,12 @@ HBITMAP drawMenu(const MenuView& v, float scale, SIZE& size) {
     if (v.typing) {
         Pen box(kWhite, 1.5f);
         g.DrawRectangle(&box, M, top + 40, W - 2 * M, 40.f);
+        const bool mirror = s_mirror;
+        if (!v.input.empty()) s_mirror = isArabic(v.input.c_str());  // a name goes its own way, and so does the caret
         const float n = write(g, v.input.c_str(), 19, false, kWhite, M + 12, top + 41, W - 2 * M - 30, 38, LEFT);
         SolidBrush caret(kWhite);
-        g.FillRectangle(&caret, M + 13 + (v.input.empty() ? 0 : n), top + 49, 2.f, 22.f);
+        g.FillRectangle(&caret, place(M + 13 + (v.input.empty() ? 0 : n), 2), top + 49, 2.f, 22.f);
+        s_mirror = mirror;
     } else {
         const int count = (int)v.rows.size();
         const int first = max(0, min(v.row - kVisible / 2, count - kVisible));
@@ -122,8 +149,8 @@ HBITMAP drawMenu(const MenuView& v, float scale, SIZE& size) {
             if (r.radio) {
                 g.SetSmoothingMode(SmoothingModeAntiAlias);
                 Pen ring(ink, 1.5f);
-                g.DrawEllipse(&ring, M + 2, y + 10, 12.f, 12.f);
-                if (r.active) { SolidBrush dot(ink); g.FillEllipse(&dot, M + 5, y + 13, 6.f, 6.f); }
+                g.DrawEllipse(&ring, place(M + 2, 12), y + 10, 12.f, 12.f);
+                if (r.active) { SolidBrush dot(ink); g.FillEllipse(&dot, place(M + 5, 6), y + 13, 6.f, 6.f); }
                 g.SetSmoothingMode(SmoothingModeDefault);
                 x += 26;
             }
@@ -150,6 +177,8 @@ HBITMAP drawToast(const wchar_t* title, const wchar_t* sub, float scale, SIZE& s
     Canvas canvas(size.cx, size.cy);
     Graphics& g = *canvas.g;
     g.ScaleTransform(scale, scale);
+    s_width = W;
+    s_mirror = kLanguages[language()].windows == LANG_ARABIC;
     write(g, title, 17, true, kWhite, 16, 8, W - 32, 26, LEFT);
     write(g, sub, 14.5f, false, kGrey, 16, 32, W - 32, 22, LEFT);
     g.Flush(FlushIntentionSync);

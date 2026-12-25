@@ -10,6 +10,7 @@ Un petit plugin pour GTA VI sur PC pour tous les launchers qui ont le chargeur d
 
 ## Nouveau dans la V2
 
+- **20 langues**, dans le menu et dans l'installateur (2.1.0).
 - **Tous les launchers qui ont VISE** : VODKA, Vodka Continued, LarpMoreBetter et d'autres. L'installateur cherche VISE, et plus le nom du launcher.
 - **L'installateur trouve ton launcher tout seul**, et te dit si VISE manque.
 - **Le zip ne touche plus aux fichiers du launcher** : il ne remplace plus son README, son CHANGELOG et sa LICENSE.
@@ -17,6 +18,7 @@ Un petit plugin pour GTA VI sur PC pour tous les launchers qui ont le chargeur d
 Tu viens de la 1.0.0 ? Ferme le jeu et réinstalle : tes presets et tes réglages sont gardés. Tout est dans le [changelog](CHANGELOG.md).
 
 ## Ce que ça fait
+
 ![Menu principal](docs/main-fr.png)
 
 | | |
@@ -29,7 +31,7 @@ Tu viens de la 1.0.0 ? Ferme le jeu et réinstalle : tes presets et tes réglage
 - **Débranche, rebranche, continue.** La manette est retrouvée et le mode est gardé. Rien à relancer.
 - **Presets.** Nomme-les, charge-les, partage-les en fichier ou en texte.
 - **Manettes PlayStation et Xbox**, et celles que le launcher lit par SDL.
-- Français, anglais et espagnol, selon la langue de Windows.
+- **20 langues**, selon la langue de Windows ou celle que tu choisis dans **Options > Langue**.
 
 ## Il te faut
 
@@ -81,6 +83,16 @@ Les presets sont dans `Documents\ForceInput\Presets`, communs à tous tes launch
 ### Options
 
 ![Options](docs/options-fr.png)
+
+### Langues
+
+![Anglais, français, espagnol, allemand, italien, portugais, néerlandais, polonais, russe, ukrainien, turc, arabe, hindi, thaï, vietnamien, indonésien, chinois simplifié et traditionnel, japonais, coréen](docs/languages-fr.png)
+
+Le menu s'ouvre dans la langue de Windows. Pour en changer : **Options > Langue**, où chacune est écrite dans ses propres mots. En arabe, le menu se lit de droite à gauche.
+
+Sauf l'anglais et le français, les traductions ont été écrites par une IA et n'ont pas encore été relues par des personnes dont c'est la langue. Si quelque chose sonne faux dans la tienne, dis-le dans les Issues, ou corrige-le dans [`src/lang`](src/lang).
+
+Limite connue : les noms de presets ne peuvent pas être tapés avec un clavier de saisie chinois, japonais ou coréen. Les lettres latines marchent, et les noms qui viennent d'un preset importé aussi.
 
 ## Fichier de réglages
 

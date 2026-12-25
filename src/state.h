@@ -10,7 +10,7 @@
 #include <atomic>
 #include <cstdint>
 
-#define FI_VERSION "2.0.0"
+#define FI_VERSION "2.1.0"
 #define FI_VERSION_W L"2.0.0"
 
 namespace fi {

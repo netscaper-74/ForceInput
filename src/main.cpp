@@ -1,5 +1,6 @@
 // ForceInput - plugin entry, settings and log.
 #include "state.h"
+#include "text.h"
 #include <cstdarg>
 #include <cstdio>
 #include <cwchar>
@@ -20,7 +21,7 @@ const Field kFields[] = {
     {L"PadShortcut", &Settings::padShortcut, 0, 1, 1, false},
     {L"MenuKey", &Settings::menuKey, 8, 254, VK_F3, false},
     {L"MenuSize", &Settings::menuSize, 0, 2, 1, false},
-    {L"Language", &Settings::language, 0, 3, 0, false},  // 0 Windows, 1 en, 2 fr, 3 es
+    {L"Language", &Settings::language, 0, kLanguageCount, 0, false},  // 0 Windows, then the order of kLanguages
 };
 const int kFieldCount = ARRAYSIZE(kFields);
 

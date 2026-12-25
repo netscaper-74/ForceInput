@@ -15,12 +15,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("ForceInput Setup")]
 [assembly: AssemblyProduct("ForceInput")]
-[assembly: AssemblyVersion("2.0.0.0")]
-
-static class Tr {
-    static readonly int L = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? 1 : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? 2 : 0;
-    public static string T(string en, string fr, string es) { return L == 1 ? fr : L == 2 ? es : en; }
-}
+[assembly: AssemblyVersion("2.1.0.0")]
 
 // A launcher's folder: the one with the program that runs the game. VISE, the mod loader, sits beside that program
 // whatever the launcher is, so its vise_core.dll is what we look for. Names are only there to be shown.
@@ -108,18 +103,18 @@ static class Installer {
     }
     public static string Hash(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)); }
     static void CheckClosed(Target t) {
-        if (t.GameRunning) throw new Exception(Tr.T("Close the game first, then try again.", "Ferme d'abord le jeu, puis réessaie.", "Cierra primero el juego y vuelve a intentarlo."));
+        if (t.GameRunning) throw new Exception(Tr.T(Say.CloseGame));
     }
     public static void Install(Target t) {
         CheckClosed(t);
-        if (t.NeedsVise) throw new Exception(Tr.T("VISE is missing. Install it in this launcher first, often on its Mods tab.", "il manque VISE. Installe-le d'abord dans ce launcher, souvent dans son onglet Mods.", "falta VISE. Instálalo primero en este launcher, a menudo en su pestaña Mods."));
+        if (t.NeedsVise) throw new Exception(Tr.T(Say.ViseMissing));
         Directory.CreateDirectory(Path.GetDirectoryName(t.Wanted));
         string temp = t.Wanted + ".new";
         File.WriteAllBytes(temp, Plugin);
         if (File.Exists(t.Wanted)) File.Delete(t.Wanted);
         File.Move(temp, t.Wanted);
         foreach (string p in t.Places) if (!p.Equals(t.Wanted, StringComparison.OrdinalIgnoreCase) && File.Exists(p)) File.Delete(p);
-        if (!t.UpToDate) throw new Exception(Tr.T("The file could not be checked after copying.", "Le fichier n'a pas pu être vérifié après la copie.", "No se pudo comprobar el archivo tras copiarlo."));
+        if (!t.UpToDate) throw new Exception(Tr.T(Say.CheckFailed));
     }
     public static void Remove(Target t) {
         CheckClosed(t);
@@ -187,32 +182,33 @@ class SetupForm : Form {
         Text = "ForceInput " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(U(640), U(312)); AllowDrop = true;
+        if (Tr.RightToLeft) { RightToLeft = RightToLeft.Yes; RightToLeftLayout = list.RightToLeftLayout = true; }
 
-        Controls.Add(new Label { Text = Tr.T("Choose where to install ForceInput. Close the game first.", "Choisis où installer ForceInput. Ferme d'abord le jeu.", "Elige dónde instalar ForceInput. Cierra primero el juego."), Bounds = new Rectangle(U(12), U(12), U(616), U(20)) });
+        Controls.Add(new Label { Text = Tr.T(Say.Choose), Bounds = new Rectangle(U(12), U(12), U(616), U(20)) });
         list.Bounds = new Rectangle(U(12), U(36), U(616), U(160));
         list.View = View.Details; list.CheckBoxes = true; list.FullRowSelect = true; list.HeaderStyle = ColumnHeaderStyle.Nonclickable; list.ShowItemToolTips = true;
-        list.Columns.Add("Launcher", U(140)); list.Columns.Add(Tr.T("Status", "État", "Estado"), U(130)); list.Columns.Add(Tr.T("Folder", "Dossier", "Carpeta"), U(324));
+        list.Columns.Add("Launcher", U(140)); list.Columns.Add(Tr.T(Say.Status), U(130)); list.Columns.Add(Tr.T(Say.Folder), U(324));
         list.ItemChecked += delegate { Buttons(); };
         Controls.Add(list);
         message.Bounds = new Rectangle(U(12), U(204), U(616), U(36));
-        message.Text = Tr.T("In the game, press F3 to open the menu.", "Dans le jeu, appuie sur F3 pour ouvrir le menu.", "En el juego, pulsa F3 para abrir el menú.");
+        message.Text = Tr.T(Say.PressF3);
         Controls.Add(message);
 
-        Place(install, Tr.T("Install", "Installer", "Instalar"), 12, 244, 110, delegate { Do(true); });
-        Place(remove, Tr.T("Remove", "Retirer", "Quitar"), 128, 244, 110, delegate { Do(false); });
-        Place(new Button(), Tr.T("Add a folder...", "Ajouter un dossier...", "Añadir carpeta..."), 244, 244, 150, delegate {
-            using (var d = new FolderBrowserDialog { Description = Tr.T("The launcher's folder. With VISE, it is the one that contains vise_core.dll.", "Le dossier du launcher. Avec VISE, c'est celui qui contient vise_core.dll.", "La carpeta del launcher. Con VISE, es la que contiene vise_core.dll."), ShowNewFolderButton = false })
+        Place(install, Tr.T(Say.Install), 12, 244, 110, delegate { Do(true); });
+        Place(remove, Tr.T(Say.Remove), 128, 244, 110, delegate { Do(false); });
+        Place(new Button(), Tr.T(Say.AddFolder), 244, 244, 150, delegate {
+            using (var d = new FolderBrowserDialog { Description = Tr.T(Say.Browse), ShowNewFolderButton = false })
                 if (d.ShowDialog(this) == DialogResult.OK) Add(d.SelectedPath);
         });
-        Place(new Button(), Tr.T("My presets", "Mes presets", "Mis presets"), 400, 244, 112, delegate {
+        Place(new Button(), Tr.T(Say.MyPresets), 400, 244, 112, delegate {
             try {
                 string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ForceInput", "Presets");
                 Directory.CreateDirectory(f);
                 Process.Start("explorer.exe", "\"" + f + "\"");
             } catch (Exception x) { message.Text = x.Message; }
         });
-        CancelButton = Place(new Button(), Tr.T("Close", "Fermer", "Cerrar"), 518, 244, 110, delegate { Close(); });
-        Controls.Add(new Label { Text = Tr.T("Nothing is installed in Windows: one file is copied into the launcher's folder.", "Rien n'est installé dans Windows : un fichier est copié dans le dossier du launcher.", "No se instala nada en Windows: se copia un archivo en la carpeta del launcher."), ForeColor = SystemColors.GrayText, Bounds = new Rectangle(U(12), U(284), U(616), U(20)) });
+        CancelButton = Place(new Button(), Tr.T(Say.Close), 518, 244, 110, delegate { Close(); });
+        Controls.Add(new Label { Text = Tr.T(Say.Nothing), ForeColor = SystemColors.GrayText, Bounds = new Rectangle(U(12), U(284), U(616), U(20)) });
 
         DragEnter += (o, e) => e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         DragDrop += (o, e) => { foreach (string p in (string[])e.Data.GetData(DataFormats.FileDrop)) Add(Directory.Exists(p) ? p : Path.GetDirectoryName(p)); };
@@ -226,7 +222,7 @@ class SetupForm : Form {
     }
     void Add(string folder) {
         Target t = Target.FromFolder(folder, true);
-        if (t == null) { message.Text = Tr.T("Nothing to install into there. Install VISE in your launcher, then choose the folder that contains vise_core.dll.", "Rien où installer ici. Installe VISE dans ton launcher, puis choisis le dossier qui contient vise_core.dll.", "No hay dónde instalar aquí. Instala VISE en tu launcher y elige la carpeta que contiene vise_core.dll."); return; }
+        if (t == null) { message.Text = Tr.T(Say.NowhereHere); return; }
         if (!targets.Exists(x => x.Folder.Equals(t.Folder, StringComparison.OrdinalIgnoreCase))) targets.Add(t);
         Rows(t.Folder);
     }
@@ -237,9 +233,7 @@ class SetupForm : Form {
             try { if (add) Installer.Install(t); else Installer.Remove(t); done.Add(t.Name); }
             catch (Exception x) { failed.Add(t.Name + ": " + x.Message); }
         }
-        string text = "";
-        if (done.Count > 0) text = (add ? Tr.T("Installed: ", "Installé : ", "Instalado: ") : Tr.T("Removed: ", "Retiré : ", "Quitado: ")) + string.Join(", ", done.ToArray())
-            + (add ? Tr.T(". Start the game and press F3.", ". Lance le jeu et appuie sur F3.", ". Inicia el juego y pulsa F3.") : Tr.T(". Your presets are kept.", ". Tes presets sont gardés.", ". Tus presets se conservan."));
+        string text = done.Count > 0 ? string.Format(Tr.T(add ? Say.Done : Say.Removed), string.Join(", ", done.ToArray())) : "";
         if (failed.Count > 0) text += (text == "" ? "" : "\n") + string.Join("  ", failed.ToArray());
         message.Text = text;
         Rows("");
@@ -251,12 +245,12 @@ class SetupForm : Form {
         list.Items.Clear();
         foreach (Target t in targets) {
             string at = t.Installed;
-            string state = at == null ? t.NeedsVise ? Tr.T("Needs VISE", "Il faut VISE", "Falta VISE") : Tr.T("Not installed", "Pas installé", "No instalado") : t.UpToDate ? Tr.T("Installed", "Installé", "Instalado") : Tr.T("Older version", "Ancienne version", "Versión anterior");
+            string state = at == null ? t.NeedsVise ? Tr.T(Say.NeedsVise) : Tr.T(Say.NotInstalled) : t.UpToDate ? Tr.T(Say.Installed) : Tr.T(Say.Older);
             var i = new ListViewItem(new[] { t.Name, state, t.Shown }) { Tag = t, ToolTipText = t.Shown };
             i.Checked = check == null ? targets.Count == 1 || at != null : ticked.Contains(t.Folder) || t.Folder == check;
             list.Items.Add(i);
         }
-        if (targets.Count == 0) message.Text = Tr.T("No launcher found. Add its folder, or drop it on this window.", "Aucun launcher trouvé. Ajoute son dossier, ou glisse-le sur cette fenêtre.", "No se encontró ningún launcher. Añade su carpeta o arrástrala a esta ventana.");
+        if (targets.Count == 0) message.Text = Tr.T(Say.NoneFound);
         Buttons();
     }
 }
@@ -267,6 +261,7 @@ static class Program {
         if (a.Length > 0) {
             AttachConsole(-1);
             try {
+                if (a[0] == "--check") { string wrong = Tr.Check(); Console.WriteLine(wrong ?? "languages: ok"); return wrong == null ? 0 : 1; }
                 if (a[0] == "--list") { foreach (Target t in Installer.Find()) Console.WriteLine("{0} | {1} | {2}", t.Name, t.Shown, t.Installed == null ? t.NeedsVise ? "needs VISE" : "not installed" : t.UpToDate ? "installed" : "older version"); return 0; }
                 if (a.Length > 1 && (a[0] == "--install" || a[0] == "--uninstall")) {
                     Target t = Target.FromFolder(a[1], true);
@@ -275,7 +270,8 @@ static class Program {
                     Console.WriteLine("Done: " + (t.Installed ?? "removed"));
                     return 0;
                 }
-                if (a.Length > 1 && a[0] == "--picture") {  // for docs/, with made-up folders
+                if (a.Length > 1 && a[0] == "--picture") {  // <file> [language]: for docs/, with made-up folders
+                    if (a.Length > 2) Tr.Use(a[2]);
                     Application.EnableVisualStyles();
                     var demo = new List<Target>();
                     foreach (string[] d in new[] { new[] { "VODKA", @"C:\Users\you\AppData\Local\VODKA" }, new[] { "Vodka Continued", @"C:\Games\VodkaContinued" }, new[] { "LarpMoreBetter", @"C:\Games\LarpMoreBetter" }, new[] { "Victory", @"C:\Games\Victory" } })

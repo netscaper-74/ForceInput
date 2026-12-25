@@ -10,6 +10,7 @@ A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: V
 
 ## New in V2
 
+- **20 languages**, in the menu and in the installer (2.1.0).
 - **Every launcher that has VISE**: VODKA, Vodka Continued, LarpMoreBetter and others. The installer looks for VISE, no longer for launcher names.
 - **The installer finds your launcher by itself**, and tells you when VISE is missing.
 - **The zip leaves the launcher's own files alone**: it no longer replaces its README, CHANGELOG and LICENSE.
@@ -17,6 +18,7 @@ A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: V
 Coming from 1.0.0? Close the game and install again: your presets and settings are kept. Everything is in the [changelog](CHANGELOG.md).
 
 ## What it does
+
 ![Main menu](docs/main-en.png)
 
 | | |
@@ -29,7 +31,7 @@ Coming from 1.0.0? Close the game and install again: your presets and settings a
 - **Unplug, plug back in, keep playing.** The controller is found again and the mode is kept. Nothing to restart.
 - **Presets.** Name them, load them, share them as a file or as text.
 - **PlayStation and Xbox controllers**, and those the launcher reads through SDL.
-- English, French and Spanish, following the language of Windows.
+- **20 languages**, following the language of Windows, or the one you choose in **Options > Language**.
 
 ## Requirements
 
@@ -83,6 +85,16 @@ Presets are stored in `Documents\ForceInput\Presets` and shared by all your laun
 ### Options
 
 ![Options](docs/options-en.png)
+
+### Languages
+
+![English, French, Spanish, German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Arabic, Hindi, Thai, Vietnamese, Indonesian, Simplified and Traditional Chinese, Japanese, Korean](docs/languages.png)
+
+The menu opens in the language of Windows. To change it: **Options > Language**, where each one is written in its own words. In Arabic, the menu reads from right to left.
+
+Except for English and French, the translations were written by an AI and have not been read by native speakers yet. If something sounds wrong in yours, say so in Issues, or fix it in [`src/lang`](src/lang).
+
+Known limit: preset names cannot be typed with a Chinese, Japanese or Korean input method. Latin letters work, and so do names that come with an imported preset.
 
 ## Settings file
 

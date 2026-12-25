@@ -35,10 +35,12 @@ jobs:
         shell: powershell
         run: .\build.ps1
 
-      - name: Preset tests
+      - name: Language and preset tests
         shell: powershell
         run: |
           New-Item -ItemType Directory build\run | Out-Null
+          & .\build\test_texts.exe "$PWD\build\run"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & .\build\test_presets.exe "$PWD\build\run"
           exit $LASTEXITCODE
 

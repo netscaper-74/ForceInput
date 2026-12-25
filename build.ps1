@@ -40,7 +40,7 @@ foreach ($f in 'buffer', 'hook', 'trampoline', 'hde\hde64') {
 }
 $flags = @('-std=c++17', '-O2', '-Wall', '-Wextra', '-Wno-cast-function-type-mismatch', '-Wno-unused-parameter', '-Wno-missing-field-initializers',
     '-fno-exceptions', '-fno-rtti', '-DUNICODE', '-D_UNICODE', "-I$mh\include")
-foreach ($f in 'main', 'filters', 'menu', 'presets', 'ui') {
+foreach ($f in 'main', 'filters', 'menu', 'presets', 'text', 'ui') {
     $o = Join-Path $out "$f.o"
     Invoke-Tool $cxx ($flags + @('-c', "$src\$f.cpp", '-o', $o))
     $objects += $o
@@ -55,7 +55,8 @@ $setup = Join-Path $dist 'ForceInput-Setup.exe'
 if (Test-Path "$root\installer\Setup.cs") {
     Invoke-Tool $csc @('/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001', "/out:$setup",
         "/win32manifest:$root\installer\app.manifest", "/resource:$asi,ForceInput.asi", '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
-        "$root\installer\Setup.cs")
+        "$root\installer\Setup.cs", "$root\installer\Texts.cs")
+    if ((Start-Process $setup '--check' -PassThru -Wait).ExitCode -ne 0) { throw 'a language of the installer is not complete: ForceInput-Setup.exe --check says which' }
 }
 
 # Tests
@@ -64,7 +65,7 @@ $minhook = $objects | Where-Object { (Split-Path $_ -Leaf) -in 'buffer.o', 'hook
 $libs = @('-lgdiplus', '-lgdi32', '-luser32', '-lhid', '-lshell32', '-lole32')
 Invoke-Tool $cxx ($flags + @("$root\tests\test_filters.cpp") + $minhook + @('-municode', '-static', '-o', "$out\test_filters.exe",
         '-luser32', '-lhid', '-lsetupapi', '-lxinput1_4', '-lgdi32'))
-foreach ($t in 'test_presets', 'preview') {
+foreach ($t in 'test_presets', 'test_texts', 'preview') {
     Invoke-Tool $cxx ($flags + @("$root\tests\$t.cpp") + $parts + @('-municode', '-static', '-o', "$out\$t.exe") + $libs)
 }
 if ($Test -or $TestPad) {
@@ -77,6 +78,7 @@ if ($Test -or $TestPad) {
         if ($ini) { "[ForceInput]`r`n$ini" | Set-Content "$d\ForceInput\ForceInput.ini" -Encoding ascii }
         return $d
     }
+    $d = New-Run 'texts'; Invoke-Tool "$out\test_texts.exe" @($d)
     $d = New-Run 'presets'; Invoke-Tool "$out\test_presets.exe" @($d)
     $d = New-Run 'filters'; $a = @("$d\ForceInput.asi"); if ($TestPad) { $a += '--pad' }
     Invoke-Tool "$out\test_filters.exe" $a

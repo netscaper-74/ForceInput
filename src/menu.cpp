@@ -11,13 +11,9 @@ namespace fi {
 
 static Overlay g_menu, g_toast;
 
-static int language() {
-    if (g_settings.language > 0) return g_settings.language - 1;
-    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
-        case LANG_FRENCH: return 1;
-        case LANG_SPANISH: return 2;
-        default: return 0;
-    }
+int language() {
+    static const int automatic = languageOf(GetUserDefaultUILanguage());
+    return g_settings.language > 0 ? g_settings.language - 1 : automatic;
 }
 static const wchar_t* tr(int id) { return text(language(), id); }
 static std::wstring format(int id, ...) {
@@ -64,8 +60,8 @@ static uint32_t padButtons() {
 
 // ---------------------------------------------------------------- pages
 
-enum Page { P_MAIN, P_PRESETS, P_PRESET, P_IMPORT, P_PAD, P_OPTIONS, P_NAME, P_COUNT };
-enum Id { I_NONE, I_MODE, I_PAGE, I_RESET, I_CLOSE, I_NEW, I_PRESET, I_LOAD, I_REPLACE, I_RENAME, I_COPY, I_EXPORT, I_DELETE, I_PASTE, I_FILE, I_REDETECT, I_VALUE, I_KEY };
+enum Page { P_MAIN, P_PRESETS, P_PRESET, P_IMPORT, P_PAD, P_OPTIONS, P_NAME, P_LANGUAGE, P_COUNT };
+enum Id { I_NONE, I_MODE, I_PAGE, I_RESET, I_CLOSE, I_NEW, I_PRESET, I_LOAD, I_REPLACE, I_RENAME, I_COPY, I_EXPORT, I_DELETE, I_PASTE, I_FILE, I_REDETECT, I_VALUE, I_KEY, I_LANGUAGE };
 
 struct Item {
     MenuRow row;
@@ -107,7 +103,7 @@ static void addSwitch(int label, int help, std::atomic<int>& v) { addChoice(labe
 static void addPercent(int label, int help, std::atomic<int>& v) {
     Item& i = add(I_VALUE, tr(label), help);
     i.value = &v; i.max = 30; i.step = 2;
-    i.row.value = std::to_wstring((int)v) + L" %";
+    i.row.value = format(T_PERCENT, (int)v);
 }
 
 static void build() {
@@ -167,7 +163,13 @@ static void build() {
             addChoice(T_PLACE, T_PLACE_H, g_settings.notifyPlace, {tr(T_PLACE_C), tr(T_PLACE_L), tr(T_PLACE_R)});
             add(I_KEY, tr(T_KEY), T_KEY_H).row.value = g_capturing ? std::wstring(tr(T_PRESS_KEY)) : keyName(g_settings.menuKey);
             addChoice(T_SIZE, T_SIZE_H, g_settings.menuSize, {tr(T_SIZE_S), tr(T_SIZE_M), tr(T_SIZE_B)});
-            addChoice(T_LANG, T_LANG_H, g_settings.language, {tr(T_AUTO), L"English", L"Fran\u00e7ais", L"Espa\u00f1ol"});
+            addPage(P_LANGUAGE, T_LANG, T_LANG_H, g_settings.language ? kLanguages[g_settings.language - 1].name : tr(T_AUTO));
+            break;
+        case P_LANGUAGE:  // each in its own words, to be found again whatever the menu speaks
+            for (int k = 0; k <= kLanguageCount; k++) {
+                Item& i = add(I_LANGUAGE, k ? kLanguages[k - 1].name : tr(T_AUTO), T_LANG_H);
+                i.index = k; i.row.radio = true; i.row.active = g_settings.language == k;
+            }
             break;
     }
     if (g_page != P_NAME) g_rows[g_page] = std::clamp(g_rows[g_page], 0, max(0, (int)g_items.size() - 1));
@@ -176,7 +178,7 @@ static void build() {
 static MenuView currentView() {
     build();
     MenuView v;
-    static const int titles[P_COUNT] = {0, T_PRESETS, 0, T_IMPORT, T_CONTROLLER, T_OPTIONS, T_NAME};
+    static const int titles[P_COUNT] = {0, T_PRESETS, 0, T_IMPORT, T_CONTROLLER, T_OPTIONS, T_NAME, T_LANG};
     v.title = g_page == P_MAIN ? L"ForceInput" : g_page == P_PRESET ? g_preset : tr(titles[g_page]);
     if (g_page == P_IMPORT) while (!v.title.empty() && v.title.back() == L'.') v.title.pop_back();
     const wchar_t* pad = g_padName;
@@ -208,14 +210,16 @@ static void drawNow() {
 }
 
 // For docs/ and tests/preview.cpp: any page, without a game.
-HBITMAP previewPage(int page, int row, const wchar_t* preset, float scale, SIZE& size) {
-    g_note.clear();
+HBITMAP previewPage(int page, int row, const wchar_t* preset, float scale, SIZE& size, const wchar_t* note, bool confirm) {
+    g_note = note;
     g_preset = preset;
     g_name = preset;
     if (page == P_PRESETS) g_list = listPresets();
     if (page == P_IMPORT) g_list.clear();
     g_page = page;
     g_rows[page] = row;
+    g_confirm = 0;
+    if (confirm) { build(); g_confirm = g_items[(size_t)g_rows[page]].id; }
     return drawMenu(currentView(), scale, size);
 }
 
@@ -260,6 +264,7 @@ static void goTo(int page, bool keepRow = false) {
     if (!keepRow) g_rows[page] = 0;
     if (page == P_PRESETS) g_list = listPresets();
     if (page == P_IMPORT) g_list = listImports();
+    if (page == P_LANGUAGE) g_rows[page] = g_settings.language;
 }
 static void goToPreset(const std::wstring& name) {
     goTo(P_PRESETS);
@@ -272,6 +277,7 @@ static void goBack() {
         case P_MAIN: closeMenu(); break;
         case P_PRESET: case P_IMPORT: goTo(P_PRESETS, true); break;
         case P_NAME: goTo(g_renaming ? P_PRESET : P_PRESETS, true); break;
+        case P_LANGUAGE: goTo(P_OPTIONS, true); break;
         default: goTo(P_MAIN, true);
     }
 }
@@ -314,6 +320,7 @@ static void activate(Item& i) {
         case I_CLOSE: closeMenu(); return;
         case I_VALUE: change(i, 1, true); break;
         case I_KEY: g_capturing = true; syncKeys(); break;
+        case I_LANGUAGE: g_settings.language = i.index; saveSettings(); break;
         case I_NEW: askName(freeName(L"Preset"), false); break;
         case I_PRESET: g_preset = g_list[(size_t)i.index].name; goTo(P_PRESET); break;
         case I_LOAD:
@@ -337,8 +344,6 @@ static void activate(Item& i) {
     }
 }
 
-enum Action { A_UP = 1, A_DOWN = 2, A_LEFT = 4, A_RIGHT = 8, A_OK = 16, A_BACK = 32 };
-
 static void act(uint32_t a) {
     if (!a) return;
     g_lastAction = GetTickCount();
@@ -355,6 +360,13 @@ static void act(uint32_t a) {
         else if (item.id == I_VALUE) change(item, a & A_RIGHT ? 1 : -1, item.max <= 3);
     }
     if (g_menuOpen) drawNow();
+}
+
+// For tests/: what a key does on the page last shown, without a window. Returns the page it leads to.
+int previewAct(int action) {
+    build();
+    act((uint32_t)action);
+    return g_page;
 }
 
 // Keyboard: whatever the player's own layout types. Accents too.
