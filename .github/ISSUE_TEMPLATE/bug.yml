@@ -1,0 +1,46 @@
+name: Something does not work / Quelque chose ne marche pas
+description: Controller not found, device not cut, menu, presets, installer
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens? / Que se passe-t-il ?
+      description: What you did, what you expected, what you got. English or French.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Controller / Manette
+      options:
+        - Xbox
+        - DualSense
+        - DualShock 4
+        - Other / Autre
+        - None / Aucune
+    validations:
+      required: true
+  - type: dropdown
+    id: link
+    attributes:
+      label: Connection / Branchement
+      options:
+        - USB
+        - Bluetooth
+        - Wireless adapter / Adaptateur sans fil
+        - None / Aucun
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: ForceInput.log
+      description: The file is in the ForceInput folder, beside the plugin. It never contains what you type, but it does contain your preset names.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: ForceInput version
+      placeholder: 1.0.0
+    validations:
+      required: true

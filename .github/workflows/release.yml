@@ -1,0 +1,63 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  LLVM_MINGW: llvm-mingw-20261215-ucrt-x86_64
+  LLVM_MINGW_TAG: '20261215'
+  LLVM_MINGW_SHA256: 3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797
+
+jobs:
+  build:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\llvm.zip"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_TAG/$env:LLVM_MINGW.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne $env:LLVM_MINGW_SHA256) { throw 'unexpected toolchain archive' }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          "LLVM_MINGW_BIN=$env:RUNNER_TEMP\$env:LLVM_MINGW\bin" >> $env:GITHUB_ENV
+
+      - name: Build
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Preset tests
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory build\run | Out-Null
+          & .\build\test_presets.exe "$PWD\build\run"
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ForceInput
+          path: dist/
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $top = [regex]::Match($changelog, '(?ms)^## (\S+)\s*\r?\n(.*?)(?=^## |\z)')
+          if ($top.Groups[1].Value -ne $version) { throw "the top of CHANGELOG.md is not $version" }
+          if (-not (Test-Path "dist/ForceInput-$version.zip")) { throw "FI_VERSION in src/state.h is not $version" }
+          $notes = $top.Groups[2].Value.Trim() + "`n`n### SHA-256`n`n``````text`n" + (Get-Content dist/SHA256SUMS.txt -Raw).Trim() + "`n``````"
+          $notes | Set-Content notes.md
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist -File).FullName --title "ForceInput $version" --notes-file notes.md
