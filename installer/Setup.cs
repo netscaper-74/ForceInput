@@ -15,48 +15,53 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("ForceInput Setup")]
 [assembly: AssemblyProduct("ForceInput")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 static class Tr {
     static readonly int L = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? 1 : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es" ? 2 : 0;
     public static string T(string en, string fr, string es) { return L == 1 ? fr : L == 2 ? es : en; }
 }
 
+// A launcher's folder: the one with the program that runs the game. VISE, the mod loader, sits beside that program
+// whatever the launcher is, so its vise_core.dll is what we look for. Names are only there to be shown.
 class Target {
-    public string Folder, Name;  // Folder: the one with the game's host program, where the mod loader is too
-    public bool Lmb;             // LarpMoreBetter: larp-launcher.exe, and everything else in bin
-    static readonly string[] Exes = { "vodka-continued.exe", "vodka.exe" };
-    static readonly string[] LmbExes = { "larp.exe", "larp-znver5.exe" };
-    public static readonly string[] Programs = { "vodka", "vodka-continued", "larp", "larp-znver5" };
-    static Target FromLmb(string root) {
-        if (root == null || !File.Exists(Path.Combine(root, "larp-launcher.exe"))) return null;
-        string bin = Path.Combine(root, "bin");
-        foreach (string e in LmbExes)
-            if (File.Exists(Path.Combine(bin, e))) return new Target { Folder = bin, Name = "LarpMoreBetter", Lmb = true };
-        return null;
-    }
-    // byHand: chosen by the user, so any folder with the VISE mod loader will do as well.
+    public string Folder, Name, Shown;
+    bool nativeMods;  // loads .asi files from its own "mods" folder, without VISE
+
+    static readonly string[,] Known = {
+        { "vodka-continued.exe", "Vodka Continued" }, { "vodka-znver5.exe", "VODKA RDNA" }, { "vodka.exe", "VODKA" },
+        { "larp.exe", "Larp" }, { "larp-znver5.exe", "Larp" }, { "victory.exe", "Victory" }, { "victory-amd.exe", "Victory" },
+    };
+    static bool Has(string folder, string file) { return File.Exists(Path.Combine(folder, file)); }
+
+    // byHand: chosen by the user. Otherwise a folder with VISE also needs a program in it, or backups would be listed.
     public static Target FromFolder(string folder, bool byHand = false) {
         if (string.IsNullOrEmpty(folder)) return null;
         try {
             folder = Path.GetFullPath(folder).TrimEnd('\\');
-            foreach (string e in Exes)
-                if (File.Exists(Path.Combine(folder, e)))
-                    return new Target { Folder = folder, Name = e == "vodka.exe" ? "VODKA" : "Vodka Continued" };
-            Target lmb = FromLmb(folder);
-            if (lmb == null && Path.GetFileName(folder).Equals("bin", StringComparison.OrdinalIgnoreCase)) lmb = FromLmb(Path.GetDirectoryName(folder));
-            if (lmb != null) return lmb;
-            if (byHand && File.Exists(Path.Combine(folder, "vise_core.dll")))
-                return new Target { Folder = folder, Name = new DirectoryInfo(folder).Name };
-        } catch (Exception) { }
-        return null;
+            return Read(folder, byHand) ?? Read(Path.Combine(folder, "bin"), byHand);
+        } catch (Exception) { return null; }
     }
-    public bool HasVise { get { return File.Exists(Path.Combine(Folder, "vise_core.dll")); } }
-    // LarpMoreBetter loads plugins through VISE only, and offers to install it on its Mods tab.
-    public bool NeedsVise { get { return Lmb && !HasVise; } }
-    public string Shown { get { return Lmb ? Path.GetDirectoryName(Folder) : Folder; } }
-    // With VISE the plugin goes with the other plugins; without it, the launcher's own "native mods" folder loads it.
-    public string Wanted { get { return Path.Combine(Folder, HasVise || Lmb ? "plugins" : "mods", Installer.FileName); } }
+    static Target Read(string folder, bool byHand) {
+        if (!Directory.Exists(folder)) return null;
+        string name = null, program = null;
+        for (int i = 0; i < Known.GetLength(0) && name == null; i++)
+            if (Has(folder, Known[i, 0])) { program = Known[i, 0]; name = Known[i, 1]; }
+        if (name == null && !(Has(folder, "vise_core.dll") && (byHand || Directory.GetFiles(folder, "*.exe").Length > 0))) return null;
+
+        string own = Path.GetFileName(folder), parent = Path.GetDirectoryName(folder);
+        bool inside = parent != null && Path.GetFileName(parent) != "" && own.Equals("bin", StringComparison.OrdinalIgnoreCase);
+        if (name == "Larp" && inside && Has(parent, "larp-launcher.exe")) name = "LarpMoreBetter";
+        return new Target {
+            Folder = folder, Shown = inside ? parent : folder,
+            Name = name ?? (inside ? Path.GetFileName(parent) : own == "" ? folder : own),
+            nativeMods = program != null && program.StartsWith("vodka")
+        };
+    }
+
+    public bool HasVise { get { return Has(Folder, "vise_core.dll"); } }
+    public bool NeedsVise { get { return !HasVise && !nativeMods; } }
+    public string Wanted { get { return Path.Combine(Folder, HasVise || !nativeMods ? "plugins" : "mods", Installer.FileName); } }
     public IEnumerable<string> Places {
         get {
             yield return Path.Combine(Folder, "plugins", Installer.FileName);
@@ -65,11 +70,15 @@ class Target {
     }
     public string Installed { get { foreach (string p in Places) if (File.Exists(p)) return p; return null; } }
     public bool UpToDate { get { string p = Installed; return p != null && p.Equals(Wanted, StringComparison.OrdinalIgnoreCase) && Installer.Hash(File.ReadAllBytes(p)) == Installer.Hash(Installer.Plugin); } }
+    // Any program running from that folder, except the launcher's own window.
     public bool GameRunning {
         get {
-            foreach (string n in Programs)
-                foreach (Process p in Process.GetProcessesByName(n))
-                    using (p) try { if (Path.GetDirectoryName(p.MainModule.FileName).Equals(Folder, StringComparison.OrdinalIgnoreCase)) return true; } catch (Exception) { return true; }
+            foreach (Process p in Process.GetProcesses())
+                using (p) {
+                    if (p.ProcessName.IndexOf("launcher", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    string at = Installer.FolderOf(p);
+                    if (at != null && at.Equals(Folder, StringComparison.OrdinalIgnoreCase)) return true;
+                }
             return false;
         }
     }
@@ -85,13 +94,25 @@ static class Installer {
             return plugin;
         }
     }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    // Where a running program is, or null. Asks for the least Windows can give, so no error with protected programs.
+    public static string FolderOf(Process p) {
+        IntPtr h = OpenProcess(0x1000, false, p.Id);  // PROCESS_QUERY_LIMITED_INFORMATION
+        if (h == IntPtr.Zero) return null;
+        try {
+            var name = new System.Text.StringBuilder(1024); int size = name.Capacity;
+            return QueryFullProcessImageName(h, 0, name, ref size) ? Path.GetDirectoryName(name.ToString()) : null;
+        } finally { CloseHandle(h); }
+    }
     public static string Hash(byte[] b) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)); }
     static void CheckClosed(Target t) {
         if (t.GameRunning) throw new Exception(Tr.T("Close the game first, then try again.", "Ferme d'abord le jeu, puis réessaie.", "Cierra primero el juego y vuelve a intentarlo."));
     }
     public static void Install(Target t) {
         CheckClosed(t);
-        if (t.NeedsVise) throw new Exception(Tr.T("install VISE first, on the launcher's Mods tab.", "installe d'abord VISE, dans l'onglet Mods du launcher.", "instala primero VISE, en la pestaña Mods del launcher."));
+        if (t.NeedsVise) throw new Exception(Tr.T("VISE is missing. Install it in this launcher first, often on its Mods tab.", "il manque VISE. Installe-le d'abord dans ce launcher, souvent dans son onglet Mods.", "falta VISE. Instálalo primero en este launcher, a menudo en su pestaña Mods."));
         Directory.CreateDirectory(Path.GetDirectoryName(t.Wanted));
         string temp = t.Wanted + ".new";
         File.WriteAllBytes(temp, Plugin);
@@ -110,6 +131,10 @@ static class Installer {
         }
     }
 
+    static string[] Folders(string folder) {
+        try { return Array.FindAll(Directory.GetDirectories(folder), f => { string n = Path.GetFileName(f).ToLowerInvariant(); return !n.StartsWith("$") && !n.Contains("backup"); }); }
+        catch (Exception) { return new string[0]; }
+    }
     public static List<Target> Find() {
         var found = new List<Target>();
         Action<string> add = f => {
@@ -124,8 +149,8 @@ static class Installer {
             string cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
             if (File.Exists(cfg)) foreach (Match m in Regex.Matches(File.ReadAllText(cfg), "\"larpExe\"\\s*:\\s*\"([^\"]+)\"")) add(Path.GetDirectoryName(m.Groups[1].Value.Replace("\\\\", "\\")));
         } catch (Exception) { }
-        foreach (string n in new[] { "vodka-launcher", "vodka-continued-launcher", "larp-launcher", "vodka", "vodka-continued", "larp", "larp-znver5" })
-            foreach (Process p in Process.GetProcessesByName(n)) using (p) try { add(Path.GetDirectoryName(p.MainModule.FileName)); } catch (Exception) { }
+        // a launcher that is open is found wherever it is
+        foreach (Process p in Process.GetProcesses()) using (p) add(FolderOf(p));
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var roots = new List<string> { local, Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Path.Combine(home, "Games") };
         foreach (DriveInfo d in DriveInfo.GetDrives()) {
@@ -133,16 +158,8 @@ static class Installer {
             roots.Add(d.RootDirectory.FullName);
             foreach (string g in new[] { "Games", "Jeux", "Juegos", "Program Files" }) roots.Add(Path.Combine(d.RootDirectory.FullName, g));
         }
-        foreach (string r in roots) {
-            try {
-                foreach (string f in Directory.GetDirectories(r)) {
-                    add(f);
-                    string n = Path.GetFileName(f);
-                    if (n.IndexOf("vodka", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("larp", StringComparison.OrdinalIgnoreCase) >= 0)
-                        try { foreach (string g in Directory.GetDirectories(f)) add(g); } catch (Exception) { }
-                }
-            } catch (Exception) { }
-        }
+        foreach (string r in roots)
+            foreach (string f in Folders(r)) { add(f); foreach (string g in Folders(f)) add(g); }
         return found;
     }
 }
@@ -184,7 +201,7 @@ class SetupForm : Form {
         Place(install, Tr.T("Install", "Installer", "Instalar"), 12, 244, 110, delegate { Do(true); });
         Place(remove, Tr.T("Remove", "Retirer", "Quitar"), 128, 244, 110, delegate { Do(false); });
         Place(new Button(), Tr.T("Add a folder...", "Ajouter un dossier...", "Añadir carpeta..."), 244, 244, 150, delegate {
-            using (var d = new FolderBrowserDialog { Description = Tr.T("Folder that contains vodka.exe, vodka-continued.exe or larp-launcher.exe", "Dossier qui contient vodka.exe, vodka-continued.exe ou larp-launcher.exe", "Carpeta que contiene vodka.exe, vodka-continued.exe o larp-launcher.exe"), ShowNewFolderButton = false })
+            using (var d = new FolderBrowserDialog { Description = Tr.T("The launcher's folder. With VISE, it is the one that contains vise_core.dll.", "Le dossier du launcher. Avec VISE, c'est celui qui contient vise_core.dll.", "La carpeta del launcher. Con VISE, es la que contiene vise_core.dll."), ShowNewFolderButton = false })
                 if (d.ShowDialog(this) == DialogResult.OK) Add(d.SelectedPath);
         });
         Place(new Button(), Tr.T("My presets", "Mes presets", "Mis presets"), 400, 244, 112, delegate {
@@ -209,7 +226,7 @@ class SetupForm : Form {
     }
     void Add(string folder) {
         Target t = Target.FromFolder(folder, true);
-        if (t == null) { message.Text = Tr.T("No launcher in that folder (vodka.exe, vodka-continued.exe or larp-launcher.exe).", "Pas de launcher dans ce dossier (vodka.exe, vodka-continued.exe ou larp-launcher.exe).", "No hay ningún launcher en esa carpeta (vodka.exe, vodka-continued.exe o larp-launcher.exe)."); return; }
+        if (t == null) { message.Text = Tr.T("Nothing to install into there. Install VISE in your launcher, then choose the folder that contains vise_core.dll.", "Rien où installer ici. Installe VISE dans ton launcher, puis choisis le dossier qui contient vise_core.dll.", "No hay dónde instalar aquí. Instala VISE en tu launcher y elige la carpeta que contiene vise_core.dll."); return; }
         if (!targets.Exists(x => x.Folder.Equals(t.Folder, StringComparison.OrdinalIgnoreCase))) targets.Add(t);
         Rows(t.Folder);
     }
@@ -260,7 +277,9 @@ static class Program {
                 }
                 if (a.Length > 1 && a[0] == "--picture") {  // for docs/, with made-up folders
                     Application.EnableVisualStyles();
-                    var demo = new List<Target> { new Target { Folder = @"C:\Users\you\AppData\Local\VODKA", Name = "VODKA" }, new Target { Folder = @"C:\Games\VodkaContinued", Name = "Vodka Continued" }, new Target { Folder = @"C:\Games\LarpMoreBetter\bin", Name = "LarpMoreBetter", Lmb = true } };
+                    var demo = new List<Target>();
+                    foreach (string[] d in new[] { new[] { "VODKA", @"C:\Users\you\AppData\Local\VODKA" }, new[] { "Vodka Continued", @"C:\Games\VodkaContinued" }, new[] { "LarpMoreBetter", @"C:\Games\LarpMoreBetter" }, new[] { "Victory", @"C:\Games\Victory" } })
+                        demo.Add(new Target { Name = d[0], Folder = d[1], Shown = d[1] });
                     using (var f = new SetupForm(demo)) { f.StartPosition = FormStartPosition.Manual; f.Location = new Point(-4000, -4000); f.ShowInTaskbar = false; f.Show(); Application.DoEvents();
                         using (var b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(a[1]); } }
                     return 0;

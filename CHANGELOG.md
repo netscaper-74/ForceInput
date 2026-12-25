@@ -1,9 +1,11 @@
 # Changelog
 
-## 1.1.0
+## 2.0.0
 
-- LarpMoreBetter: found by the installer, and installed beside its other VISE plugins
+- Any launcher that has the VISE mod loader: the installer looks for VISE, no longer for launcher names
+- LarpMoreBetter, VODKA RDNA and Victory are recognised by name, and a launcher that is open is found wherever it is
 - The installer says so when a launcher needs VISE first
+- The game must be closed to install, whatever its program is called
 - The zip no longer overwrites the launcher's own README, CHANGELOG and LICENSE when extracted by hand: ForceInput's pages are now in `plugins\ForceInput`
 
 ## 1.0.0

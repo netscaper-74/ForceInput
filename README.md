@@ -4,7 +4,7 @@
 
 **Controller or keyboard and mouse. Never both.**
 
-A small plugin for GTA VI on PC with VODKA, Vodka Continued, LarpMoreBetter and the VISE mod loader. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
+A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: VODKA, Vodka Continued, LarpMoreBetter and others. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
 
 [Français](README.fr.md)
 
@@ -25,14 +25,14 @@ A small plugin for GTA VI on PC with VODKA, Vodka Continued, LarpMoreBetter and 
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- VODKA or Vodka Continued, with or without VISE
-- or LarpMoreBetter with VISE (its **Mods** tab > **Install VISE**)
+- A launcher with the VISE mod loader. LarpMoreBetter installs it from its **Mods** tab > **Install VISE**
+- VODKA and Vodka Continued also work without VISE
 
 ## Install
 
-**With the installer.** Close the game, run `ForceInput-Setup.exe`, tick your launcher, click **Install**.
+**With the installer.** Close the game, run `ForceInput-Setup.exe`, tick your launcher, click **Install**. If it is not in the list, open the launcher and run the installer again, or use **Add a folder...**
 
-**By hand.** Extract the zip into the launcher's folder, the one with `vise_core.dll` (for LarpMoreBetter, that is `bin`). The file must end up in `plugins\ForceInput.asi`. Without VISE, put `ForceInput.asi` in the launcher's `mods` folder instead.
+**By hand.** Extract the zip into the launcher's folder, the one with `vise_core.dll` (for LarpMoreBetter, that is `bin`). The file must end up in `plugins\ForceInput.asi`. With VODKA or Vodka Continued without VISE, put `ForceInput.asi` in the `mods` folder instead.
 
 **LarpMoreBetter** can also do it by itself: drop `ForceInput.asi` on its **Mods** tab.
 
@@ -87,8 +87,9 @@ Presets are stored in `Documents\ForceInput\Presets` and shared by all your laun
 
 | | |
 |---|---|
-| VODKA | In the game, with a DualSense on USB |
-| Vodka Continued, LarpMoreBetter | Installed, **not yet played with** |
+| VODKA, LarpMoreBetter | In the game, with a DualSense on USB |
+| Vodka Continued | Installed, **not yet played with** |
+| Other launchers with VISE | Installer tested on copies of their folders, **not yet played with: feedback welcome** |
 | Keyboard and mouse | Real input, every path below |
 | DualSense on USB | Real controller: cut, restored, closed and reopened |
 | Xbox | A simulated controller, also through VISE. **Not yet a real one: reports are welcome** |
