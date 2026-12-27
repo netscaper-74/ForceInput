@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+- The installer finds Clancy, with or without VISE, and puts the plugin in the right folder
+- The pages say which launchers it was played on, and how to install it on Victory Bogdy (ViceHook)
+- The plugin itself is the same as in 2.1.0
+
 ## 2.1.0
 
 - 20 languages in the menu and in the installer. New: German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Arabic, Hindi, Thai, Vietnamese, Indonesian, Simplified Chinese, Traditional Chinese, Japanese, Korean

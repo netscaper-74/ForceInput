@@ -16,6 +16,8 @@ body:
         - VODKA
         - Vodka Continued
         - LarpMoreBetter
+        - Clancy
+        - Tequila
         - VODKA RDNA
         - Victory
         - Other / Autre
@@ -54,6 +56,6 @@ body:
     id: version
     attributes:
       label: ForceInput version
-      placeholder: 2.1.0
+      placeholder: 2.1.1
     validations:
       required: true

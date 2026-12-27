@@ -4,14 +4,15 @@
 
 **Controller or keyboard and mouse. Never both.**
 
-A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: VODKA, Vodka Continued, LarpMoreBetter and others. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
+A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: VODKA, Vodka Continued, LarpMoreBetter, Clancy, Tequila and others. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
 
 **[Download V2](https://github.com/netscaper-74/ForceInput/releases/latest)** · [Français](README.fr.md)
 
 ## New in V2
 
 - **20 languages**, in the menu and in the installer (2.1.0).
-- **Every launcher that has VISE**: VODKA, Vodka Continued, LarpMoreBetter and others. The installer looks for VISE, no longer for launcher names.
+- **Every launcher that has VISE**: VODKA, Vodka Continued, LarpMoreBetter, Tequila and others. The installer looks for VISE, no longer for launcher names.
+- **Clancy too**, with or without VISE: the installer knows its folders (2.1.1).
 - **The installer finds your launcher by itself**, and tells you when VISE is missing.
 - **The zip leaves the launcher's own files alone**: it no longer replaces its README, CHANGELOG and LICENSE.
 
@@ -37,13 +38,17 @@ Coming from 1.0.0? Close the game and install again: your presets and settings a
 
 - Windows 10 or 11, 64-bit
 - A launcher with the VISE mod loader. LarpMoreBetter installs it from its **Mods** tab > **Install VISE**
-- VODKA and Vodka Continued also work without VISE
+- VODKA, Vodka Continued and Clancy also work without VISE
 
 ## Install
 
 **With the installer.** Close the game, run `ForceInput-Setup.exe`, tick your launcher, click **Install**. If it is not in the list, open the launcher and run the installer again, or use **Add a folder...**
 
 **By hand.** Extract the zip into the launcher's folder, the one with `vise_core.dll` (for LarpMoreBetter, that is `bin`). The file must end up in `plugins\ForceInput.asi`. With VODKA or Vodka Continued without VISE, put `ForceInput.asi` in the `mods` folder instead.
+
+**Clancy**, by hand: `mods\vise\plugins` if you have VISE, `mods` if not. Never both.
+
+**Victory Bogdy** uses ViceHook instead of VISE, and the installer does not handle it: put `ForceInput.asi` in its `mods` folder by hand. If F3 is already taken there, choose another key in Options.
 
 **LarpMoreBetter** can also do it by itself: drop `ForceInput.asi` on its **Mods** tab.
 
@@ -108,8 +113,8 @@ Known limit: preset names cannot be typed with a Chinese, Japanese or Korean inp
 
 | | |
 |---|---|
-| VODKA, LarpMoreBetter | In the game, with a DualSense on USB |
-| Vodka Continued | Installed, **not yet played with** |
+| VODKA, Vodka Continued, LarpMoreBetter, Clancy, Tequila | In the game, with a DualSense on USB |
+| Victory Bogdy (ViceHook) | In the game, with a DualSense on USB, installed by hand |
 | Other launchers with VISE | Installer tested on copies of their folders, **not yet played with: feedback welcome** |
 | Keyboard and mouse | Real input, every path below |
 | DualSense on USB | Real controller: cut, restored, closed and reopened |

@@ -15,7 +15,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("ForceInput Setup")]
 [assembly: AssemblyProduct("ForceInput")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("2.1.1.0")]
 
 // A launcher's folder: the one with the program that runs the game. VISE, the mod loader, sits beside that program
 // whatever the launcher is, so its vise_core.dll is what we look for. Names are only there to be shown.
@@ -27,6 +27,10 @@ class Target {
         { "vodka-continued.exe", "Vodka Continued" }, { "vodka-znver5.exe", "VODKA RDNA" }, { "vodka.exe", "VODKA" },
         { "larp.exe", "Larp" }, { "larp-znver5.exe", "Larp" }, { "victory.exe", "Victory" }, { "victory-amd.exe", "Victory" },
     };
+    // Clancy keeps its mods apart from its programs: <Clancy>\mods, and VISE, when it is there, in <Clancy>\mods\vise.
+    const string ClancyProgram = @"bin\clancy.exe", ClancyVise = @"mods\vise";
+    public string Programs;  // where the program that runs the game is, when it is not Folder
+
     static bool Has(string folder, string file) { return File.Exists(Path.Combine(folder, file)); }
 
     // byHand: chosen by the user. Otherwise a folder with VISE also needs a program in it, or backups would be listed.
@@ -34,8 +38,17 @@ class Target {
         if (string.IsNullOrEmpty(folder)) return null;
         try {
             folder = Path.GetFullPath(folder).TrimEnd('\\');
-            return Read(folder, byHand) ?? Read(Path.Combine(folder, "bin"), byHand);
+            return Clancy(folder) ?? Read(folder, byHand) ?? Read(Path.Combine(folder, "bin"), byHand);
         } catch (Exception) { return null; }
+    }
+    // Clancy's own folder, or its bin, mods or mods\vise
+    static Target Clancy(string folder) {
+        for (int up = 0; up < 3 && folder != null; up++, folder = Path.GetDirectoryName(folder))
+            if (Has(folder, ClancyProgram)) {
+                string vise = Path.Combine(folder, ClancyVise);
+                return new Target { Name = "Clancy", Shown = folder, NativeMods = true, Programs = Path.Combine(folder, "bin"), Folder = Has(vise, "vise_core.dll") ? vise : folder };
+            }
+        return null;
     }
     static Target Read(string folder, bool byHand) {
         if (!Directory.Exists(folder)) return null;
@@ -61,6 +74,7 @@ class Target {
         get {
             yield return Path.Combine(Folder, "plugins", Installer.FileName);
             yield return Path.Combine(Folder, "mods", Installer.FileName);
+            if (Programs != null && Folder != Shown) yield return Path.Combine(Shown, "mods", Installer.FileName);  // put there before VISE was
         }
     }
     public string Installed { get { foreach (string p in Places) if (File.Exists(p)) return p; return null; } }
@@ -72,7 +86,7 @@ class Target {
                 using (p) {
                     if (p.ProcessName.IndexOf("launcher", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                     string at = Installer.FolderOf(p);
-                    if (at != null && at.Equals(Folder, StringComparison.OrdinalIgnoreCase)) return true;
+                    if (at != null && at.Equals(Programs ?? Folder, StringComparison.OrdinalIgnoreCase)) return true;
                 }
             return false;
         }
