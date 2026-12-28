@@ -1,4 +1,4 @@
-![ForceInput V2 : compatible avec tous les launchers grâce à VISE](docs/logo-v2-fr.png)
+![ForceInput V2 : manette ou clavier et souris, sur tout launcher avec VISE](docs/logo-v2-fr.png)
 
 # ForceInput V2
 

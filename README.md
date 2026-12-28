@@ -1,4 +1,4 @@
-![ForceInput V2: compatible with all launchers thanks to VISE](docs/logo-v2.png)
+![ForceInput V2: controller or keyboard and mouse, on any launcher with VISE](docs/logo-v2.png)
 
 # ForceInput V2
 
