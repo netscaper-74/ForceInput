@@ -4,6 +4,8 @@
 
 **Controller or keyboard and mouse. Never both.**
 
+Well, both if you want: "never both" is only the catchphrase. In **Automatic** mode you can use the controller and the keyboard and mouse, and the game follows the last one you touched.
+
 A small plugin for GTA VI on PC for any launcher that has the VISE mod loader: VODKA, Vodka Continued, LarpMoreBetter, Clancy, Tequila and others. It cuts the device you are not using, so the game stops jumping from one to the other: no more cursor popping up in the middle of the screen, no more prompts changing because the desk moved.
 
 **[Download V2](https://github.com/netscaper-74/ForceInput/releases/latest)** · [Français](README.fr.md)

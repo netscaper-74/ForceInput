@@ -4,6 +4,8 @@
 
 **Manette ou clavier-souris. Jamais les deux.**
 
+Enfin, les deux si tu veux : « jamais les deux », c'est juste l'accroche. En mode **Automatique**, tu peux utiliser la manette et le clavier-souris, et le jeu suit le dernier que tu as touché.
+
 Un petit plugin pour GTA VI sur PC pour tous les launchers qui ont le chargeur de mods VISE : VODKA, Vodka Continued, LarpMoreBetter, Clancy, Tequila et d'autres. Il coupe l'appareil que tu n'utilises pas, et le jeu arrête de sauter de l'un à l'autre : plus de curseur qui surgit au milieu de l'écran, plus de touches affichées qui changent parce que le bureau a bougé.
 
 **[Télécharger la V2](https://github.com/netscaper-74/ForceInput/releases/latest)** · [English](README.md)
